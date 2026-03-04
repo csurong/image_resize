@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图片大小调整工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 25px;
+        }
+
+        .upload-area:hover {
+            background: #f8f9ff;
+            border-color: #764ba2;
+        }
+
+        .upload-area.dragover {
+            background: #f0f3ff;
+            border-color: #764ba2;
+        }
+
+        .upload-area.has-file {
+            border-color: #28a745;
+            background: #f8fff8;
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            color: #666;
+            font-size: 16px;
+        }
+
+        .file-name {
+            color: #28a745;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+        }
+
+        .input-group label {
+            display: block;
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .size-input-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .size-input-wrapper input {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .size-input-wrapper input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .size-input-wrapper span {
+            color: #666;
+            font-size: 16px;
+        }
+
+        .quick-sizes {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .quick-size-btn {
+            padding: 8px 16px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .quick-size-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .submit-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .result {
+            margin-top: 25px;
+            padding: 20px;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .result.success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            display: block;
+        }
+
+        .result.error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            display: block;
+        }
+
+        .result h3 {
+            margin-bottom: 15px;
+        }
+
+        .result.success h3 {
+            color: #155724;
+        }
+
+        .result.error h3 {
+            color: #721c24;
+        }
+
+        .size-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .size-item {
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .size-item .label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .size-item .value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .download-btn {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            background: #28a745;
+            color: white;
+            text-align: center;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+
+        .download-btn:hover {
+            background: #218838;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>图片大小调整工具</h1>
+
+        <div class="upload-area" id="uploadArea">
+            <div class="upload-icon">📷</div>
+            <div class="upload-text">点击或拖拽图片到此处</div>
+            <div class="file-name" id="fileName"></div>
+            <input type="file" id="fileInput" accept="image/*">
+        </div>
+
+        <div class="input-group">
+            <label>目标文件大小</label>
+            <div class="size-input-wrapper">
+                <input type="number" id="targetSize" placeholder="输入大小" min="1" max="50000">
+                <span>KB</span>
+            </div>
+            <div class="quick-sizes">
+                <button class="quick-size-btn" data-size="100">100 KB</button>
+                <button class="quick-size-btn" data-size="200">200 KB</button>
+                <button class="quick-size-btn" data-size="500">500 KB</button>
+                <button class="quick-size-btn" data-size="1024">1 MB</button>
+            </div>
+        </div>
+
+        <button class="submit-btn" id="submitBtn" disabled>开始压缩</button>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <div>正在处理图片...</div>
+        </div>
+
+        <div class="result" id="result">
+            <h3 id="resultTitle"></h3>
+            <div class="size-info" id="sizeInfo"></div>
+            <a href="#" class="download-btn" id="downloadBtn">下载图片</a>
+        </div>
+    </div>
+
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileName = document.getElementById('fileName');
+        const targetSizeInput = document.getElementById('targetSize');
+        const submitBtn = document.getElementById('submitBtn');
+        const loading = document.getElementById('loading');
+        const result = document.getElementById('result');
+        const resultTitle = document.getElementById('resultTitle');
+        const sizeInfo = document.getElementById('sizeInfo');
+        const downloadBtn = document.getElementById('downloadBtn');
+
+        let selectedFile = null;
+
+        // 点击上传区域
+        uploadArea.addEventListener('click', () => fileInput.click());
+
+        // 拖拽事件
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0 && files[0].type.startsWith('image/')) {
+                handleFile(files[0]);
+            }
+        });
+
+        // 文件选择
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        function handleFile(file) {
+            selectedFile = file;
+            fileName.textContent = file.name;
+            uploadArea.classList.add('has-file');
+            updateSubmitButton();
+        }
+
+        // 快捷大小按钮
+        document.querySelectorAll('.quick-size-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                targetSizeInput.value = btn.dataset.size;
+                updateSubmitButton();
+            });
+        });
+
+        // 输入框变化
+        targetSizeInput.addEventListener('input', updateSubmitButton);
+
+        function updateSubmitButton() {
+            submitBtn.disabled = !selectedFile || !targetSizeInput.value;
+        }
+
+        // 提交表单
+        submitBtn.addEventListener('click', async () => {
+            if (!selectedFile || !targetSizeInput.value) return;
+
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+            formData.append('target_size', targetSizeInput.value);
+
+            submitBtn.disabled = true;
+            loading.classList.add('active');
+            result.classList.remove('success', 'error');
+            result.style.display = 'none';
+
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                loading.classList.remove('active');
+
+                if (data.success) {
+                    result.classList.add('success');
+                    resultTitle.textContent = '处理成功!';
+                    sizeInfo.innerHTML = `
+                        <div class="size-item">
+                            <div class="label">原始大小</div>
+                            <div class="value">${formatSize(data.original_size)}</div>
+                        </div>
+                        <div class="size-item">
+                            <div class="label">目标大小</div>
+                            <div class="value">${formatSize(data.target_size)}</div>
+                        </div>
+                        <div class="size-item">
+                            <div class="label">处理后大小</div>
+                            <div class="value">${formatSize(data.new_size)}</div>
+                        </div>
+                        <div class="size-item">
+                            <div class="label">压缩比例</div>
+                            <div class="value">${((1 - data.new_size / data.original_size) * 100).toFixed(1)}%</div>
+                        </div>
+                    `;
+                    downloadBtn.href = data.download_url;
+                    downloadBtn.download = 'resized_image.jpg';
+                } else {
+                    result.classList.add('error');
+                    resultTitle.textContent = '处理失败';
+                    sizeInfo.innerHTML = `<p style="color: #721c24;">${data.error}</p>`;
+                    downloadBtn.style.display = 'none';
+                }
+
+                result.style.display = 'block';
+            } catch (error) {
+                loading.classList.remove('active');
+                result.classList.add('error');
+                resultTitle.textContent = '处理失败';
+                sizeInfo.innerHTML = `<p style="color: #721c24;">网络错误: ${error.message}</p>`;
+                result.style.display = 'block';
+            }
+
+            submitBtn.disabled = false;
+        });
+
+        function formatSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+    </script>
+</body>
+</html>
